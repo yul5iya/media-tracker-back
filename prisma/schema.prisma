@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           Int        @id @default(autoincrement())
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         UserRole   @default(USER)
+  status       UserStatus @default(ACTIVE)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  mediaItems MediaItem[]
+
+  @@map("users")
+}
+
+model MediaItem {
+  id     Int @id @default(autoincrement())
+  userId Int
+
+  title       String
+  description String?
+  type        MediaType
+  releaseYear Int?
+  coverUrl    String?
+
+  durationMinutes Int?
+
+  seasonsCount  Int?
+  episodesCount Int?
+
+  author     String?
+  pagesCount Int?
+
+  status MediaStatus @default(PLANNED)
+  rating Int?
+  note   String?
+
+  progressPercent Int @default(0)
+
+  currentSeason  Int?
+  currentEpisode Int?
+  currentPage    Int?
+
+  startedAt   DateTime?
+  completedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  genres MediaGenre[]
+
+  @@index([userId])
+  @@index([title])
+  @@index([type])
+  @@index([status])
+  @@index([releaseYear])
+  @@map("media_items")
+}
+
+model Genre {
+  id   Int    @id @default(autoincrement())
+  name String @unique
+
+  mediaItems MediaGenre[]
+
+  @@map("genres")
+}
+
+model MediaGenre {
+  mediaId Int
+  genreId Int
+
+  media MediaItem @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  genre Genre     @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([mediaId, genreId])
+  @@index([genreId])
+  @@map("media_genres")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  BLOCKED
+}
+
+enum MediaType {
+  MOVIE
+  SERIES
+  BOOK
+}
+
+enum MediaStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  DROPPED
+}
